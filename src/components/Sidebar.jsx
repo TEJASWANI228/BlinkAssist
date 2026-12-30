@@ -6,6 +6,9 @@ import {
   Bell,
   Settings as SettingsIcon,
   WifiOff,
+  Usb,
+  PauseCircle,
+  PlayCircle,
   X,
 } from 'lucide-react';
 
@@ -20,6 +23,11 @@ export default function Sidebar({
   activeSection,
   onSelectSection,
   unacknowledgedCount,
+  isConnected,
+  isPaused,
+  serialSupported,
+  onToggleConnect,
+  onTogglePause,
   isOpen,
   onClose,
 }) {
@@ -42,7 +50,7 @@ export default function Sidebar({
         {/* Brand */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 border border-teal-100">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-teal-100 bg-teal-50 text-teal-700">
               <Eye className="h-5 w-5" />
             </div>
             <div>
@@ -77,8 +85,8 @@ export default function Sidebar({
                 }}
                 className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-teal-50 text-teal-800 border border-teal-100'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
+                    ? 'border border-teal-100 bg-teal-50 text-teal-800'
+                    : 'border border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <span className="flex items-center gap-3">
@@ -99,16 +107,69 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Hardware status footer */}
-        <div className="border-t border-slate-200 p-4">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <WifiOff className="h-4 w-4 text-slate-500" />
-              <span>Hardware Not Connected</span>
+        {/* Controls Footer: Pause + USB Connect */}
+        <div className="space-y-3 border-t border-slate-200 p-4">
+          <button
+            type="button"
+            onClick={onTogglePause}
+            className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              isPaused
+                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {isPaused ? (
+              <>
+                <PlayCircle className="h-4 w-4" />
+                <span>Resume Detection</span>
+              </>
+            ) : (
+              <>
+                <PauseCircle className="h-4 w-4" />
+                <span>Pause Mode (Rest)</span>
+              </>
+            )}
+          </button>
+
+          <div
+            className={`rounded-xl border p-3 ${
+              isConnected
+                ? 'border-teal-200 bg-teal-50'
+                : 'border-slate-200 bg-slate-50'
+            }`}
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+              {isConnected ? (
+                <>
+                  <Usb className="h-4 w-4 text-teal-700" />
+                  <span className="text-teal-800">ESP32 Connected (USB)</span>
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-4 w-4 text-slate-500" />
+                  <span>Hardware Not Connected</span>
+                </>
+              )}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              ESP32 + IR sensor offline. Running in simulation mode.
+            <p className="mt-1 text-[11px] text-slate-600">
+              {isConnected
+                ? 'Receiving live blink commands over Web Serial.'
+                : serialSupported
+                  ? 'Connect ESP32 via USB (Chrome/Edge) or use Simulation Mode.'
+                  : 'Web Serial requires Chrome or Edge on a laptop.'}
             </p>
+            <button
+              type="button"
+              onClick={onToggleConnect}
+              className={`mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                isConnected
+                  ? 'border border-teal-300 bg-white text-teal-800 hover:bg-teal-100'
+                  : 'bg-teal-600 text-white hover:bg-teal-700'
+              }`}
+            >
+              <Usb className="h-3.5 w-3.5" />
+              <span>{isConnected ? 'Disconnect' : 'Connect Device'}</span>
+            </button>
           </div>
         </div>
       </aside>
