@@ -5,23 +5,32 @@ import {
   Trash2,
   RotateCcw,
   CheckCircle2,
+  Sliders,
 } from 'lucide-react';
 import { BLINK_PATTERNS, DEFAULT_MAPPINGS } from '../constants/defaults.js';
 
 export default function Settings({
   settings,
+  isConnected,
   onSaveSettings,
   onClearHistory,
   messageCount,
 }) {
   const [patientName, setPatientName] = useState(settings.patientName);
   const [voiceEnabled, setVoiceEnabled] = useState(settings.voiceEnabled);
+  const [cancelDelaySeconds, setCancelDelaySeconds] = useState(
+    settings.cancelDelaySeconds
+  );
+  const [longBlinkMs, setLongBlinkMs] = useState(settings.longBlinkMs);
+  const [emergencyHoldMs, setEmergencyHoldMs] = useState(
+    settings.emergencyHoldMs
+  );
   const [mappings, setMappings] = useState({ ...settings.mappings });
   const [feedback, setFeedback] = useState('');
 
   const showFeedback = (text) => {
     setFeedback(text);
-    setTimeout(() => setFeedback(''), 2500);
+    setTimeout(() => setFeedback(''), 3000);
   };
 
   const handleMappingChange = (code, value) => {
@@ -40,11 +49,21 @@ export default function Settings({
     onSaveSettings({
       patientName: cleanedName,
       voiceEnabled,
+      cancelDelaySeconds: Math.max(0, Math.min(10, Number(cancelDelaySeconds) || 0)),
+      longBlinkMs: Math.max(400, Math.min(1200, Number(longBlinkMs) || 600)),
+      emergencyHoldMs: Math.max(
+        1800,
+        Math.min(5000, Number(emergencyHoldMs) || 2500)
+      ),
       mappings: cleanedMappings,
     });
     setPatientName(cleanedName);
     setMappings(cleanedMappings);
-    showFeedback('Settings saved to local storage.');
+    showFeedback(
+      isConnected
+        ? 'Settings saved and calibration sent to ESP32.'
+        : 'Settings saved to local storage.'
+    );
   };
 
   const handleResetMappings = () => {
@@ -63,8 +82,8 @@ export default function Settings({
       <div className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="text-xl font-semibold text-slate-900">Settings</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Customize patient profile, blink-to-message mappings, voice output, and
-          saved history. All changes are stored locally in your browser.
+          Customize patient profile, blink calibration thresholds, cancel
+          countdown, voice output, and message mappings.
         </p>
       </div>
 
@@ -77,7 +96,7 @@ export default function Settings({
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Patient Profile & Voice */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6">
           <h3 className="text-sm font-semibold text-slate-900">
             General Preferences
           </h3>
@@ -130,15 +149,104 @@ export default function Settings({
           </div>
         </div>
 
+        {/* Blink Calibration & Safety */}
+        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6">
+          <div className="flex items-center gap-2">
+            <Sliders className="h-4 w-4 text-teal-600" />
+            <h3 className="text-sm font-semibold text-slate-900">
+              Blink Calibration &amp; Cancel Countdown
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div>
+              <label
+                htmlFor="long-blink-ms"
+                className="flex items-center justify-between text-xs font-medium text-slate-700"
+              >
+                <span>Long Blink Threshold</span>
+                <span className="font-semibold text-teal-700">
+                  {longBlinkMs} ms
+                </span>
+              </label>
+              <input
+                id="long-blink-ms"
+                type="range"
+                min="400"
+                max="1200"
+                step="50"
+                value={longBlinkMs}
+                onChange={(e) => setLongBlinkMs(Number(e.target.value))}
+                className="mt-2 w-full accent-teal-600"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Natural blinks (&lt;300ms) are ignored. Sent to ESP32 on save.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="emergency-hold-ms"
+                className="flex items-center justify-between text-xs font-medium text-slate-700"
+              >
+                <span>Emergency Eye Closure</span>
+                <span className="font-semibold text-red-700">
+                  {(emergencyHoldMs / 1000).toFixed(1)} s
+                </span>
+              </label>
+              <input
+                id="emergency-hold-ms"
+                type="range"
+                min="1800"
+                max="5000"
+                step="100"
+                value={emergencyHoldMs}
+                onChange={(e) => setEmergencyHoldMs(Number(e.target.value))}
+                className="mt-2 w-full accent-red-600"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Continuous eye closure duration to trigger Emergency.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="cancel-delay"
+                className="flex items-center justify-between text-xs font-medium text-slate-700"
+              >
+                <span>Cancel Countdown</span>
+                <span className="font-semibold text-sky-700">
+                  {cancelDelaySeconds} s
+                </span>
+              </label>
+              <input
+                id="cancel-delay"
+                type="range"
+                min="0"
+                max="10"
+                step="1"
+                value={cancelDelaySeconds}
+                onChange={(e) => setCancelDelaySeconds(Number(e.target.value))}
+                className="mt-2 w-full accent-sky-600"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Seconds to cancel accidental messages. Emergencies send
+                immediately.
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Blink-to-Message Mappings */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
                 Blink-to-Message Mappings
               </h3>
               <p className="text-xs text-slate-500">
-                Edit the message spoken and displayed for each blink pattern.
+                Edit the message spoken and displayed for each deliberate blink
+                pattern.
               </p>
             </div>
             <button
