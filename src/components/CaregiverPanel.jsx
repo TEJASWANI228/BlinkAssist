@@ -5,19 +5,27 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
+  Info,
 } from 'lucide-react';
 import { formatDateTime } from '../constants/defaults.js';
 
 export default function CaregiverPanel({
   patientName,
   messages,
+  isConnected,
+  hideDemo,
+  onToggleHideDemo,
   onAcknowledge,
   onResolve,
 }) {
-  const activeEmergencies = messages.filter(
+  const visibleMessages = hideDemo ? messages.filter((m) => !m.isDemo) : messages;
+  const hasDemoMessages = messages.some((m) => m.isDemo);
+  const activeEmergencies = visibleMessages.filter(
     (m) => m.isEmergency && !m.resolved
   );
-  const pendingCount = messages.filter((m) => !m.acknowledged).length;
+  const pendingCount = visibleMessages.filter((m) => !m.acknowledged).length;
 
   return (
     <div className="space-y-6">
@@ -31,10 +39,31 @@ export default function CaregiverPanel({
             <p className="mt-1 text-sm text-slate-600">
               Incoming communication requests for{' '}
               <span className="font-medium text-slate-800">{patientName}</span>.
+              {isConnected &&
+                ' Acknowledging sends "Help is coming" to the patient ESP32.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {hasDemoMessages && (
+              <button
+                type="button"
+                onClick={onToggleHideDemo}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                {hideDemo ? (
+                  <>
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Show Demo</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5" />
+                    <span>Hide Demo</span>
+                  </>
+                )}
+              </button>
+            )}
             <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-800">
               {pendingCount} Unacknowledged
             </span>
@@ -57,11 +86,12 @@ export default function CaregiverPanel({
           <div>
             <h3 className="text-sm font-semibold text-red-900">
               Attention Required: {activeEmergencies.length} Unresolved
-              Emergency {activeEmergencies.length === 1 ? 'Request' : 'Requests'}
+              Emergency{' '}
+              {activeEmergencies.length === 1 ? 'Request' : 'Requests'}
             </h3>
             <p className="mt-0.5 text-xs text-red-800">
-              Please respond to the patient and mark each emergency as resolved
-              once addressed.
+              The emergency alarm stops once acknowledged. Mark each emergency
+              as resolved when the patient is safe.
             </p>
           </div>
         </div>
@@ -69,19 +99,21 @@ export default function CaregiverPanel({
 
       {/* Incoming Messages List */}
       <div className="space-y-3">
-        {messages.length === 0 ? (
+        {visibleMessages.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
             <Bell className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-3 text-sm font-medium text-slate-700">
-              No incoming patient messages
+              {hideDemo
+                ? 'No live messages yet (demo samples are hidden)'
+                : 'No incoming patient messages'}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Messages triggered from Blink Communication will appear here
-              immediately.
+              Messages triggered from Blink Communication or USB ESP32 will
+              appear here immediately.
             </p>
           </div>
         ) : (
-          messages.map((item) => {
+          visibleMessages.map((item) => {
             const isActiveEmergency = item.isEmergency && !item.resolved;
 
             return (
@@ -111,6 +143,12 @@ export default function CaregiverPanel({
                         {item.message}
                       </h3>
 
+                      {item.isDemo && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                          Demo
+                        </span>
+                      )}
+
                       {item.isEmergency && item.resolved ? (
                         <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
                           Resolved
@@ -138,7 +176,7 @@ export default function CaregiverPanel({
                         {formatDateTime(item.timestamp)}
                       </span>
                       <span>Pattern: {item.patternLabel}</span>
-                      <span>Mode: {item.source}</span>
+                      <span>Source: {item.source}</span>
                     </div>
                   </div>
 
@@ -179,6 +217,19 @@ export default function CaregiverPanel({
             );
           })
         )}
+      </div>
+
+      {/* Single-browser limitation note */}
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex items-start gap-2.5 text-xs text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <p>
+            <strong className="text-slate-700">Local demo note:</strong>{' '}
+            Messages are saved in this browser&apos;s LocalStorage, so a
+            separate caregiver phone will not see updates until a backend or
+            Firebase sync is added.
+          </p>
+        </div>
       </div>
     </div>
   );
